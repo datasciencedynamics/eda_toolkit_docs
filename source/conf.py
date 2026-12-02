@@ -53,6 +53,12 @@ exclude_patterns = []
 
 html_theme = "sphinx_rtd_theme"
 
+# Show the EDA Toolkit logo at the top of the sidebar in place of the title text
+html_logo = "../assets/eda_toolkit_logo.svg"
+html_theme_options = {
+    "logo_only": True,
+}
+
 # If your documentation is served from a subdirectory, set this to the subdirectory path
 html_show_sourcelink = False
 

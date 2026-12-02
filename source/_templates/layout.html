@@ -1,5 +1,20 @@
 {% extends "!layout.html" %}
 
+{% block extrahead %}
+{{ super() }}
+<style>
+  /* White card behind the sidebar logo so it reads on the blue header */
+  .wy-side-nav-search > a img.logo,
+  .wy-side-nav-search .wy-dropdown > a img.logo {
+    background-color: #ffffff;
+    border-radius: 6px;
+    padding: 8px 12px;
+    max-width: 90%;
+    width: 100%;
+  }
+</style>
+{% endblock %}
+
 {% block sidebar1 %}
 {{ super() }}
 <div class="rst-versions" style="padding-top: 10px;">
