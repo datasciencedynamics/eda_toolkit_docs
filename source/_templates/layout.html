@@ -1,5 +1,13 @@
 {% extends "!layout.html" %}
 
+{% block extrahead %}
+{{ super() }}
+<style>
+  /* Black header behind the sidebar logo and search box */
+  .wy-side-nav-search { background-color: #000000; }
+</style>
+{% endblock %}
+
 {% block sidebar1 %}
 {{ super() }}
 <div class="rst-versions" style="padding-top: 10px;">
