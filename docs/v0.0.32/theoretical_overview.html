@@ -33,7 +33,25 @@
 <style>
   /* Light blue header behind the sidebar logo and search box */
   .wy-side-nav-search { background-color: #eaf2fb; }
+  /* Sidebar logo: no drag, selection, or long-press save; link still works */
+  .wy-side-nav-search img.logo {
+    -webkit-user-drag: none;
+    user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 </style>
+<script>
+  /* Block the right-click menu and dragging on the sidebar logo */
+  ["contextmenu", "dragstart"].forEach(function (evt) {
+    document.addEventListener(evt, function (e) {
+      if (e.target.closest && e.target.closest(".wy-side-nav-search img")) {
+        e.preventDefault();
+      }
+    });
+  });
+</script>
 
 </head>
 
