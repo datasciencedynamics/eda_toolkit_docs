@@ -5,7 +5,7 @@
 Citing EDA Toolkit
 ===================
 
-Shpaner, L., & Gil, O. (2026). EDA Toolkit (0.0.31). Zenodo. https://doi.org/10.5281/zenodo.13162633
+Shpaner, L., & Gil, O. (2026). EDA Toolkit (0.0.32). Zenodo. https://doi.org/10.5281/zenodo.13162633
 
 .. code:: bash
 
@@ -16,7 +16,7 @@ Shpaner, L., & Gil, O. (2026). EDA Toolkit (0.0.31). Zenodo. https://doi.org/10.
     month        = nov,
     year         = 2026,
     publisher    = {Zenodo},
-    version      = {0.0.31},
+    version      = {0.0.32},
     doi          = {10.5281/zenodo.13162633},
     url          = {https://doi.org/10.5281/zenodo.13162633}
     }

@@ -1066,7 +1066,7 @@ The function currently supports the following diagnostic visualizations:
     **Maximum Likelihood Estimation (MLE)**, see :ref:`density_parameter_estimation`.
 
 
-.. function:: distribution_gof_plots(df, var, dist="norm", fit_method="MLE", plot_types=("qq", "cdf"), qq_type="theoretical", reference_data=None, scale="linear", tail="both", figsize=(6, 5), xlim=None, ylim=None, show_reference=True, label_fontsize=10, tick_fontsize=10, legend_loc="best", text_wrap=50, palette=None, image_path_png=None, image_path_svg=None, image_filename=None)
+.. function:: distribution_gof_plots(df, var, dist="norm", fit_method="MLE", plot_types=("qq", "cdf"), qq_type="theoretical", reference_data=None, scale="linear", tail="both", figsize=(6, 5), xlim=None, ylim=None, show_reference=True, label=None, label_fontsize=10, tick_fontsize=10, legend_loc="best", text_wrap=50, palette=None, image_path_png=None, image_path_svg=None, image_filename=None)
 
     Generate goodness-of-fit (GOF) diagnostic plots for comparing empirical data
     to theoretical or empirical reference distributions.
@@ -1116,8 +1116,11 @@ The function currently supports the following diagnostic visualizations:
     :param ylim: Limits for the y-axis as (min, max). Applied after all distributions are drawn to ensure consistent scaling.
     :type ylim: tuple of (float, float), optional
 
-    :param show_reference: Whether to draw a reference (identity) line on theoretical QQ plots. Ignored for empirical QQ plots.
+    :param show_reference: Whether to draw a reference line on QQ plots. Theoretical QQ plots get one line per fitted distribution. Empirical QQ plots get a single ``y = x`` identity line spanning the shared range of both samples; points on it mean the two samples have matching quantiles.
     :type show_reference: bool, optional
+
+    :param label: Legend label for the points on empirical QQ plots. Defaults to ``var``. Ignored for theoretical QQ plots, which are labeled by distribution.
+    :type label: str, optional
 
     :param label_fontsize: Font size for axis labels and titles.
     :type label_fontsize: int, optional
@@ -1258,10 +1261,11 @@ a reference sample consisting only of observations where ``sex == "Male"``. The
 reference data are extracted explicitly and passed via the ``reference_data``
 parameter.
 
-Although a distribution name (``"norm"``) is still required for labeling purposes,
-**no theoretical distribution is involved in the QQ geometry** when
-``qq_type="empirical"``. Instead, matched empirical quantiles from the sample and
-reference data are plotted against one another.
+**No theoretical distribution is involved** when ``qq_type="empirical"``, so
+``dist`` does not affect the QQ plot: matched empirical quantiles from the sample
+and reference data are plotted against one another, once, with a ``y = x``
+identity line (``show_reference=True``). The optional ``label`` argument sets the
+legend text for the points and defaults to the variable name.
 
 .. code-block:: python
 
@@ -1272,17 +1276,17 @@ reference data are plotted against one another.
     distribution_gof_plots(
         df,
         var="age",
-        dist="norm",
         plot_types="qq",
         qq_type="empirical",
         reference_data=reference_data,
+        label="All vs. Male",
     )
 
 **Interpretation**
 
-- Points lying close to the diagonal indicate that the sample and reference
+- Points lying close to the dashed ``y = x`` line indicate that the sample and reference
   distributions are similar across quantiles.
-- Systematic deviations from the diagonal reveal distributional shifts, such as
+- Systematic deviations from the ``y = x`` line reveal distributional shifts, such as
   differences in central tendency, spread, or tail behavior.
 - Curvature in the upper or lower quantiles highlights differences in tail
   behavior between the two samples.
