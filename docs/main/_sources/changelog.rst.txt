@@ -2,27 +2,46 @@
 
 .. _target-link:
 
-.. raw:: html
-
-   <div class="no-click">
-
-.. image:: ../assets/eda_toolkit_logo.svg
-   :alt: EDA Toolkit Logo
-   :align: left
-   :width: 300px
-
-.. raw:: html
-
-   </div>
-
-.. raw:: html
-   
-   <div style="height: 100px;"></div>
-
-\
-
 Changelog
 ==========
+
+`Version 0.0.32`_
+----------------------
+
+.. _Version 0.0.32: https://lshpaner.github.io/eda_toolkit_docs/v0.0.32/index.html
+
+Reference line and labeling for empirical QQ plots
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Summary
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This release fixes how ``distribution_gof_plots`` draws empirical QQ plots
+(``qq_type="empirical"``). They now carry a ``y = x`` reference line, are drawn
+once, and are labeled meaningfully. Theoretical QQ and CDF plots are unchanged.
+All changes are additive; nothing in the released API was removed or renamed.
+
+``plots.py``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``distribution_gof_plots``
+
+- Empirical QQ plots now draw a ``y = x`` reference line when
+  ``show_reference=True``, spanning the shared range of both samples.
+  Previously only theoretical QQ plots had a reference line.
+- Empirical QQ plots are no longer drawn once per entry in ``dist``. Passing
+  several distributions previously stacked duplicate copies of the same points.
+- Empirical QQ points are no longer labeled with a distribution name (e.g.
+  ``"norm"``), since no distribution is fit in empirical mode.
+- Added ``label`` to set the legend label for empirical QQ points. Defaults to
+  the variable name.
+
+Documentation and tests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Updated the ``show_reference`` docstring and Notes for empirical mode.
+- Added unit tests for the identity line, ``show_reference=False``, single
+  drawing across multiple ``dist`` values, and custom labels.
 
 `Version 0.0.31`_
 ----------------------

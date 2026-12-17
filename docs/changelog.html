@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Changelog &mdash; EDA Toolkit 0.0.31 documentation</title>
+  <title>Changelog &mdash; EDA Toolkit 0.0.32 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -17,7 +17,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=bdfe75cf"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=8a06ffa5"></script>
       <script src="_static/doctools.js?v=888ff710"></script>
       <script src="_static/sphinx_highlight.js?v=4825356b"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -28,11 +28,13 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="References" href="references.html" />
-    <link rel="prev" title="Citing EDA Toolkit" href="citations.html" /> 
+    <link rel="prev" title="Citing EDA Toolkit" href="citations.html" />
+ 
 <style>
   /* Light blue header behind the sidebar logo and search box */
   .wy-side-nav-search { background-color: #eaf2fb; }
 </style>
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -44,6 +46,7 @@
           
           
           <a href="index.html">
+            
               <img src="_static/eda_toolkit_logo_sidebar.svg" class="logo" alt="Logo"/>
           </a>
 <div role="search">
@@ -97,10 +100,19 @@
 <li class="toctree-l1"><a class="reference internal" href="contributors.html">Contributors/Maintainers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="citations.html">Citing EDA Toolkit</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#version-0-0-31">Version 0.0.31</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#multiple-comparison-adjustment-sample-size-maps-missing-value-handling-and-packaging-cleanup">Multiple-comparison adjustment, sample-size maps, missing-value handling, and packaging cleanup</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#version-0-0-32">Version 0.0.32</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#reference-line-and-labeling-for-empirical-qq-plots">Reference line and labeling for empirical QQ plots</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#summary">Summary</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#plots-py"><code class="docutils literal notranslate"><span class="pre">plots.py</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#documentation-and-tests">Documentation and tests</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#version-0-0-31">Version 0.0.31</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#multiple-comparison-adjustment-sample-size-maps-missing-value-handling-and-packaging-cleanup">Multiple-comparison adjustment, sample-size maps, missing-value handling, and packaging cleanup</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#id4">Summary</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id5"><code class="docutils literal notranslate"><span class="pre">plots.py</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#data-manager-py"><code class="docutils literal notranslate"><span class="pre">data_manager.py</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#art-py-and-init-py"><code class="docutils literal notranslate"><span class="pre">art.py</span></code> and <code class="docutils literal notranslate"><span class="pre">__init__.py</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#packaging">Packaging</a></li>
@@ -110,9 +122,9 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-30">Version 0.0.30</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#add-full-path-image-filename-saving-and-thousands-separator-axis-formatting">Add full-path <code class="docutils literal notranslate"><span class="pre">image_filename</span></code> saving and thousands-separator axis formatting</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="#id4">Summary</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id7">Summary</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#plot-utils-py"><code class="docutils literal notranslate"><span class="pre">_plot_utils.py</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id5"><code class="docutils literal notranslate"><span class="pre">plots.py</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id8"><code class="docutils literal notranslate"><span class="pre">plots.py</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#backward-compatibility">Backward compatibility</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#testing">Testing</a></li>
 </ul>
@@ -121,14 +133,14 @@
 <li class="toctree-l4"><a class="reference internal" href="#corr-threshold"><code class="docutils literal notranslate"><span class="pre">corr_threshold</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#return-corr"><code class="docutils literal notranslate"><span class="pre">return_corr</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#show-plot"><code class="docutils literal notranslate"><span class="pre">show_plot</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#id6">Testing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id9">Testing</a></li>
 </ul>
 </li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-29">Version 0.0.29</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-28">Version 0.0.28</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#id9">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id12">Summary</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#bug-fixes">Bug Fixes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#new-parameters">New Parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edge-case-handling">Edge Case Handling</a></li>
@@ -140,7 +152,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-26">Version 0.0.26</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#id12">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id15">Summary</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#motivation">Motivation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#changes">Changes</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#include-overall-parameter-default-true">1. <code class="docutils literal notranslate"><span class="pre">include_overall</span></code> parameter (default: <code class="docutils literal notranslate"><span class="pre">True</span></code>)</a></li>
@@ -149,8 +161,8 @@
 <li class="toctree-l4"><a class="reference internal" href="#removed-duplicate-helpers-from-detect-outliers">4. Removed duplicate helpers from <code class="docutils literal notranslate"><span class="pre">detect_outliers</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="#id13">Testing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id14">Backward Compatibility</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id16">Testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id17">Backward Compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-25">Version 0.0.25</a><ul>
@@ -161,7 +173,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-24">Version 0.0.24</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#new-features">New Features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#enhancements">Enhancements</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id17">Bug Fixes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id20">Bug Fixes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dependency-updates">Dependency Updates</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#infrastructure">Infrastructure</a></li>
 </ul>
@@ -201,9 +213,9 @@
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-2">Version 0.0.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-1rc0">Version 0.0.1rc0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#version-0-0-1b0">Version 0.0.1b0</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id37">Version 0.0.1b0</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id38">Version 0.0.1b0</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id39">Version 0.0.1b0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id40">Version 0.0.1b0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id41">Version 0.0.1b0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id42">Version 0.0.1b0</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="references.html">References</a></li>
@@ -232,14 +244,50 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="id1">
-<h1>Changelog<a class="headerlink" href="#id1" title="Permalink to this heading"></a></h1>
+  <section id="target-link">
+<span id="changelog"></span><span id="id1"></span><h1>Changelog<a class="headerlink" href="#target-link" title="Permalink to this heading"></a></h1>
+<section id="version-0-0-32">
+<h2><a class="reference external" href="https://lshpaner.github.io/eda_toolkit_docs/v0.0.32/index.html">Version 0.0.32</a><a class="headerlink" href="#version-0-0-32" title="Permalink to this heading"></a></h2>
+<section id="reference-line-and-labeling-for-empirical-qq-plots">
+<h3>Reference line and labeling for empirical QQ plots<a class="headerlink" href="#reference-line-and-labeling-for-empirical-qq-plots" title="Permalink to this heading"></a></h3>
+<section id="summary">
+<h4>Summary<a class="headerlink" href="#summary" title="Permalink to this heading"></a></h4>
+<p>This release fixes how <code class="docutils literal notranslate"><span class="pre">distribution_gof_plots</span></code> draws empirical QQ plots
+(<code class="docutils literal notranslate"><span class="pre">qq_type=&quot;empirical&quot;</span></code>). They now carry a <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">x</span></code> reference line, are drawn
+once, and are labeled meaningfully. Theoretical QQ and CDF plots are unchanged.
+All changes are additive; nothing in the released API was removed or renamed.</p>
+</section>
+<section id="plots-py">
+<h4><code class="docutils literal notranslate"><span class="pre">plots.py</span></code><a class="headerlink" href="#plots-py" title="Permalink to this heading"></a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">distribution_gof_plots</span></code></p>
+<ul class="simple">
+<li><p>Empirical QQ plots now draw a <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">x</span></code> reference line when
+<code class="docutils literal notranslate"><span class="pre">show_reference=True</span></code>, spanning the shared range of both samples.
+Previously only theoretical QQ plots had a reference line.</p></li>
+<li><p>Empirical QQ plots are no longer drawn once per entry in <code class="docutils literal notranslate"><span class="pre">dist</span></code>. Passing
+several distributions previously stacked duplicate copies of the same points.</p></li>
+<li><p>Empirical QQ points are no longer labeled with a distribution name (e.g.
+<code class="docutils literal notranslate"><span class="pre">&quot;norm&quot;</span></code>), since no distribution is fit in empirical mode.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">label</span></code> to set the legend label for empirical QQ points. Defaults to
+the variable name.</p></li>
+</ul>
+</section>
+<section id="documentation-and-tests">
+<h4>Documentation and tests<a class="headerlink" href="#documentation-and-tests" title="Permalink to this heading"></a></h4>
+<ul class="simple">
+<li><p>Updated the <code class="docutils literal notranslate"><span class="pre">show_reference</span></code> docstring and Notes for empirical mode.</p></li>
+<li><p>Added unit tests for the identity line, <code class="docutils literal notranslate"><span class="pre">show_reference=False</span></code>, single
+drawing across multiple <code class="docutils literal notranslate"><span class="pre">dist</span></code> values, and custom labels.</p></li>
+</ul>
+</section>
+</section>
+</section>
 <section id="version-0-0-31">
 <h2><a class="reference external" href="https://lshpaner.github.io/eda_toolkit_docs/v0.0.31/index.html">Version 0.0.31</a><a class="headerlink" href="#version-0-0-31" title="Permalink to this heading"></a></h2>
 <section id="multiple-comparison-adjustment-sample-size-maps-missing-value-handling-and-packaging-cleanup">
 <h3>Multiple-comparison adjustment, sample-size maps, missing-value handling, and packaging cleanup<a class="headerlink" href="#multiple-comparison-adjustment-sample-size-maps-missing-value-handling-and-packaging-cleanup" title="Permalink to this heading"></a></h3>
-<section id="summary">
-<h4>Summary<a class="headerlink" href="#summary" title="Permalink to this heading"></a></h4>
+<section id="id4">
+<h4>Summary<a class="headerlink" href="#id4" title="Permalink to this heading"></a></h4>
 <p>This release adds p-value adjustment and sample-size reporting to
 <code class="docutils literal notranslate"><span class="pre">flex_corr_matrix</span></code>, fixes two long-standing plotting issues, makes
 <code class="docutils literal notranslate"><span class="pre">data_doctor</span></code> safe on columns with missing values, and loosens the
@@ -248,8 +296,8 @@ of the scientific Python stack. All changes are additive; nothing in the
 released API was removed or renamed. The minimum Python version remains
 <code class="docutils literal notranslate"><span class="pre">3.8</span></code>.</p>
 </section>
-<section id="plots-py">
-<h4><code class="docutils literal notranslate"><span class="pre">plots.py</span></code><a class="headerlink" href="#plots-py" title="Permalink to this heading"></a></h4>
+<section id="id5">
+<h4><code class="docutils literal notranslate"><span class="pre">plots.py</span></code><a class="headerlink" href="#id5" title="Permalink to this heading"></a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">flex_corr_matrix</span></code></p>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">p_adjust</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;bonferroni&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;fdr_bh&quot;</span></code>). The
@@ -316,8 +364,8 @@ available on GitHub’s <code class="docutils literal notranslate"><span class="
 <h2><a class="reference external" href="https://lshpaner.github.io/eda_toolkit_docs/v0.0.30/index.html">Version 0.0.30</a><a class="headerlink" href="#version-0-0-30" title="Permalink to this heading"></a></h2>
 <section id="add-full-path-image-filename-saving-and-thousands-separator-axis-formatting">
 <span id="image-filename-saving"></span><h3>Add full-path <code class="docutils literal notranslate"><span class="pre">image_filename</span></code> saving and thousands-separator axis formatting<a class="headerlink" href="#add-full-path-image-filename-saving-and-thousands-separator-axis-formatting" title="Permalink to this heading"></a></h3>
-<section id="id4">
-<h4>Summary<a class="headerlink" href="#id4" title="Permalink to this heading"></a></h4>
+<section id="id7">
+<h4>Summary<a class="headerlink" href="#id7" title="Permalink to this heading"></a></h4>
 <p>This PR lets every plotting function save figures by passing a single full path
 through <code class="docutils literal notranslate"><span class="pre">image_filename</span></code> (directory and extension included), with no
 requirement to also pass <code class="docutils literal notranslate"><span class="pre">image_path_png</span></code> / <code class="docutils literal notranslate"><span class="pre">image_path_svg</span></code>. It also adds
@@ -361,8 +409,8 @@ caller knows which of its axes is numeric.</p>
 <p>Also: added the <code class="docutils literal notranslate"><span class="pre">matplotlib.ticker</span> <span class="pre">as</span> <span class="pre">mticker</span></code> import, and a docstring typo
 fix (“Utilitys” to “Utilities”).</p>
 </section>
-<section id="id5">
-<h4><code class="docutils literal notranslate"><span class="pre">plots.py</span></code><a class="headerlink" href="#id5" title="Permalink to this heading"></a></h4>
+<section id="id8">
+<h4><code class="docutils literal notranslate"><span class="pre">plots.py</span></code><a class="headerlink" href="#id8" title="Permalink to this heading"></a></h4>
 <section id="full-path-image-filename-support">
 <h5>Full-path <code class="docutils literal notranslate"><span class="pre">image_filename</span></code> support<a class="headerlink" href="#full-path-image-filename-support" title="Permalink to this heading"></a></h5>
 <p>Across the plotting functions, three independent fixes let a full-path
@@ -488,8 +536,8 @@ DataFrame.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">return_corr=True</span></code>, <code class="docutils literal notranslate"><span class="pre">show_plot=True</span></code>: plots and returns the DataFrame.</p></li>
 </ul>
 </section>
-<section id="id6">
-<h4>Testing<a class="headerlink" href="#id6" title="Permalink to this heading"></a></h4>
+<section id="id9">
+<h4>Testing<a class="headerlink" href="#id9" title="Permalink to this heading"></a></h4>
 <p>New tests cover the <code class="docutils literal notranslate"><span class="pre">corr_threshold</span></code> variable-drop and raise-on-empty,
 invalid-threshold validation, the <code class="docutils literal notranslate"><span class="pre">return_corr</span></code> True/False contract, and
 <code class="docutils literal notranslate"><span class="pre">show_plot</span></code> suppress/draw/ignored-without-return. Existing tests are
@@ -523,8 +571,8 @@ TOTAL                                     2374    349    85%
 </section>
 <section id="version-0-0-28">
 <h2><a class="reference external" href="https://lshpaner.github.io/eda_toolkit_docs/v0.0.28/index.html">Version 0.0.28</a><a class="headerlink" href="#version-0-0-28" title="Permalink to this heading"></a></h2>
-<section id="id9">
-<h3>Summary<a class="headerlink" href="#id9" title="Permalink to this heading"></a></h3>
+<section id="id12">
+<h3>Summary<a class="headerlink" href="#id12" title="Permalink to this heading"></a></h3>
 <p>This PR spans three functions, <code class="docutils literal notranslate"><span class="pre">grouped_distributions</span></code>,
 <code class="docutils literal notranslate"><span class="pre">generate_table1</span></code>, and <code class="docutils literal notranslate"><span class="pre">box_violin_plot</span></code>, addressing a y-axis
 formatting bug, a clinical Table 1 convention fix, a shared helper
@@ -617,8 +665,8 @@ other column.</p>
 </section>
 <section id="version-0-0-26">
 <h2><a class="reference external" href="https://lshpaner.github.io/eda_toolkit_docs/v0.0.26/index.html">Version 0.0.26</a><a class="headerlink" href="#version-0-0-26" title="Permalink to this heading"></a></h2>
-<section id="id12">
-<h3>Summary<a class="headerlink" href="#id12" title="Permalink to this heading"></a></h3>
+<section id="id15">
+<h3>Summary<a class="headerlink" href="#id15" title="Permalink to this heading"></a></h3>
 <p>Adds three enhancements to <code class="docutils literal notranslate"><span class="pre">generate_table1</span></code> to improve output correctness and
 usability, driven by reviewer feedback on a clinical Table 1. Also removes locally
 redefined <code class="docutils literal notranslate"><span class="pre">_flag_iqr</span></code> and <code class="docutils literal notranslate"><span class="pre">_flag_zscore</span></code> helpers from inside <code class="docutils literal notranslate"><span class="pre">detect_outliers</span></code>
@@ -736,8 +784,8 @@ file; the local copies were silently shadowing those imports.</p></li>
 </ul>
 </section>
 </section>
-<section id="id13">
-<h3>Testing<a class="headerlink" href="#id13" title="Permalink to this heading"></a></h3>
+<section id="id16">
+<h3>Testing<a class="headerlink" href="#id16" title="Permalink to this heading"></a></h3>
 <ul class="simple">
 <li><p>Updated <code class="docutils literal notranslate"><span class="pre">test_table1_return_markdown_only</span></code> to reflect the new column order.
 The assertion was changed from <code class="docutils literal notranslate"><span class="pre">&quot;|</span> <span class="pre">Variable</span> <span class="pre">|</span> <span class="pre">Type</span> <span class="pre">|</span> <span class="pre">Mode&quot;</span></code> to
@@ -757,8 +805,8 @@ TOTAL                                     2294    356    84%
 </pre></div>
 </div>
 </section>
-<section id="id14">
-<h3>Backward Compatibility<a class="headerlink" href="#id14" title="Permalink to this heading"></a></h3>
+<section id="id17">
+<h3>Backward Compatibility<a class="headerlink" href="#id17" title="Permalink to this heading"></a></h3>
 <p>All changes are fully backward compatible. <code class="docutils literal notranslate"><span class="pre">include_overall=True</span></code> and
 <code class="docutils literal notranslate"><span class="pre">proportion_relative_to_cohort=True</span></code> are the defaults, so existing call sites receive
 the improved behavior automatically. Users who want the previous output can pass
@@ -803,8 +851,8 @@ IQR, Z-score, and Isolation Forest methods with <code class="docutils literal no
 passthrough to <code class="docutils literal notranslate"><span class="pre">pd.read_csv</span></code></p></li>
 </ul>
 </section>
-<section id="id17">
-<h3>Bug Fixes<a class="headerlink" href="#id17" title="Permalink to this heading"></a></h3>
+<section id="id20">
+<h3>Bug Fixes<a class="headerlink" href="#id20" title="Permalink to this heading"></a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">flex_corr_matrix()</span></code>: Fixed title misalignment, <code class="docutils literal notranslate"><span class="pre">-0.00</span></code> display artifact,
 diagonal now shows <code class="docutils literal notranslate"><span class="pre">1.00</span></code> in both stars and mask modes; fixed <code class="docutils literal notranslate"><span class="pre">abs()</span></code> stripping
@@ -1778,8 +1826,8 @@ plots, and pass additional parameters to <code class="docutils literal notransla
 </ul>
 <p>These changes enhance the flexibility and functionality of the <code class="docutils literal notranslate"><span class="pre">stacked_crosstab_plot</span></code> function, allowing for more customizable and specific plot generation based on user requirements.</p>
 </section>
-<section id="id37">
-<h2>Version 0.0.1b0<a class="headerlink" href="#id37" title="Permalink to this heading"></a></h2>
+<section id="id40">
+<h2>Version 0.0.1b0<a class="headerlink" href="#id40" title="Permalink to this heading"></a></h2>
 <p><strong>Refined KDE Distributions</strong></p>
 <p><strong>Key Changes</strong></p>
 <ol class="arabic simple">
@@ -1797,8 +1845,8 @@ plots, and pass additional parameters to <code class="docutils literal notransla
 - Updated the function’s docstring to reflect new parameters and provide comprehensive guidance on usage.</p></li>
 </ol>
 </section>
-<section id="id38">
-<h2>Version 0.0.1b0<a class="headerlink" href="#id38" title="Permalink to this heading"></a></h2>
+<section id="id41">
+<h2>Version 0.0.1b0<a class="headerlink" href="#id41" title="Permalink to this heading"></a></h2>
 <p><strong>Enhanced KDE Distributions Function</strong></p>
 <p><strong>Added Parameters</strong></p>
 <ol class="arabic simple">
@@ -1880,8 +1928,8 @@ plots, and pass additional parameters to <code class="docutils literal notransla
 - Updated function documentation to reflect new parameters and error handling.</p></li>
 </ol>
 </section>
-<section id="id39">
-<h2>Version 0.0.1b0<a class="headerlink" href="#id39" title="Permalink to this heading"></a></h2>
+<section id="id42">
+<h2>Version 0.0.1b0<a class="headerlink" href="#id42" title="Permalink to this heading"></a></h2>
 <p><strong>Contingency Table Updates</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">fillna('')</span></code> added to output so that null values come through, removed <code class="docutils literal notranslate"><span class="pre">'All'</span></code> column name from output, sort options <code class="docutils literal notranslate"><span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">1</span></code>, updated docstring documentation. Tested successfully on <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">3.7.3</span></code>.</p></li>
