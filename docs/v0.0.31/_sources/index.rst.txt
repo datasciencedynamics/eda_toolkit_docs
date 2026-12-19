@@ -1,22 +1,5 @@
 .. EDA Toolkit documentation master file
 
-.. raw:: html
-
-   <div class="no-click">
-
-.. image:: ../assets/eda_toolkit_logo.svg
-   :alt: EDA Toolkit Logo
-   :align: left
-   :width: 300px
-
-.. raw:: html
-
-   </div>
-
-.. raw:: html
-   
-   <div style="height: 100px;"></div>
-
 
 .. EDA Toolkit Python Library Documentation documentation master file, created by
    sphinx-quickstart on Thu May 2 15:44:56 2024.

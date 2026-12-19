@@ -1707,21 +1707,40 @@ between `18` and `40`, each on separate sheets with customized formatting.
 Creating Contingency Tables
 ----------------------------
 
-**Create a contingency table from one or more columns in a DataFrame, with sorting options.**
+**Create a contingency table from one or more columns in a DataFrame, with sorting options and an optional test of independence.**
 
-This section explains how to create contingency tables from one or more columns in a DataFrame, with options to sort the results using the ``contingency_table`` function.
+This section explains how to create contingency tables from one or more columns
+in a DataFrame with the ``contingency_table`` function, sort the results, and,
+for two columns, test whether they are associated.
 
-.. function:: contingency_table(df, cols=None, sort_by=0)
+.. function:: contingency_table(df, cols=None, sort_by=0, test=False, missing_label="Missing", include_missing=False, verbose=True)
 
     :param df: The DataFrame to analyze.
     :type df: pandas.DataFrame
     :param cols: Name of the column (as a string) for a single column or list of column names for multiple columns. Must provide at least one column.
     :type cols: str or list of str, optional
-    :param sort_by: Enter ``0`` to sort results by column groups; enter ``1`` to sort results by totals in descending order. Defaults to ``0``.
+    :param sort_by: Enter ``0`` to sort results by column groups (numbers in numeric order, missing values last); enter ``1`` to sort results by totals in descending order; enter ``2`` to sort by the absolute adjusted residual in descending order, so the combinations that depart most from independence come first (requires ``test=True``). Defaults to ``0``.
     :type sort_by: int, optional
-    :raises ValueError: If no columns are specified or if ``sort_by`` is not ``0`` or ``1``.
-    :returns: A DataFrame containing the contingency table with the specified columns, a ``'Total'`` column representing the count of occurrences, and a ``'Percentage'`` column representing the percentage of the total count.
-    :rtype: pandas.DataFrame
+    :param test: For exactly two columns, run a chi-square test of independence and return its results with the table. The table gains an ``'Expected'`` column (the count expected if the columns were independent) and an ``'Adj. Residual'`` column (the adjusted standardized residual; values beyond about ±2 mark combinations that occur more or less often than independence predicts). Combinations that never occur are included with a ``Total`` of 0. The test uses scipy's defaults, as ``generate_table1`` does: Yates' continuity correction is applied to a 2x2 table, and Cramer's V is computed from the uncorrected statistic. For a 2x2 table with an expected count below 5, the *p*-value comes from Fisher's exact test. Defaults to ``False``.
+    :type test: bool, optional
+    :param missing_label: Label shown for missing values in the grouping columns. Defaults to ``"Missing"``.
+    :type missing_label: str, optional
+    :param include_missing: Only used with ``test=True``. If ``False``, rows with a missing value in either column are left out of the table and the test, as in ``generate_table1``, and the number left out is reported. If ``True``, missing values are kept and tested as their own category. Defaults to ``False``.
+    :type include_missing: bool, optional
+    :param verbose: With ``test=True``, print a plain-language summary: the *p*-value and whether it is statistically significant at the 0.05 level, Cramer's V with a strength label (negligible, small, medium, or large, by Cohen's guidelines), the combination that departs most from independence, and any warning about small expected counts. Defaults to ``True``.
+    :type verbose: bool, optional
+    :raises ValueError: If no columns are specified, if ``sort_by`` is not ``0``, ``1``, or ``2``, if ``sort_by=2`` is used without ``test=True``, or if ``test=True`` is used with a number of columns other than two.
+    :returns: A DataFrame containing the contingency table with the specified columns, a ``'Total'`` column representing the count of occurrences, and a ``'Percentage'`` column representing the percentage of the total count; the last row holds the overall totals. With ``test=True``, a tuple ``(table, results)``, where ``results`` is a dict with the keys ``"test"`` (``"chi-square"`` or ``"Fisher's exact"``), ``"statistic"``, ``"dof"``, ``"p_value"``, ``"cramers_v"``, ``"strength"``, ``"odds_ratio"`` (Fisher's exact only), ``"n"``, ``"n_missing_dropped"``, ``"yates_correction"``, ``"n_cells"``, ``"cells_expected_below_5"``, ``"min_expected"``, and ``"warning"``.
+    :rtype: pandas.DataFrame or tuple(pandas.DataFrame, dict)
+
+.. admonition:: Notes
+
+    - With large samples, almost any association is statistically significant.
+      Read Cramer's V and the residuals to judge how strong an association is,
+      not only the *p*-value.
+    - When many cells have an expected count below 5, the chi-square *p*-value
+      may be unreliable, and the function warns. Combining rare categories
+      usually helps.
 
 **Implementation Example**
 
@@ -1756,25 +1775,83 @@ total counts and percentages of occurrences for each combination of values. The
 table will be sorted by the ``'Total'`` column in descending order because ``sort_by`` 
 is set to ``1``.
 
-
 .. code-block:: text
 
-    
-        age_group     workclass                race     sex  Total  Percentage
-    0       30-39       Private               White    Male   5856       11.99
-    1       18-29       Private               White    Male   5623       11.51
-    2       40-49       Private               White    Male   4267        8.74
-    3       18-29       Private               White  Female   3680        7.53
-    4       50-59       Private               White    Male   2565        5.25
-    ..        ...           ...                 ...     ...    ...         ...
-    467     50-59   Federal-gov               Other    Male      1        0.00
-    468     50-59     Local-gov  Asian-Pac-Islander  Female      1        0.00
-    469     70-79  Self-emp-inc               Black    Male      1        0.00
-    470     80-89     Local-gov  Asian-Pac-Islander    Male      1        0.00
-    471                                                      48842      100.00
+        age_group    workclass                race     sex  Total  Percentage
+    0       30-39      Private               White    Male   5856       11.99
+    1       18-29      Private               White    Male   5623       11.51
+    2       40-49      Private               White    Male   4267        8.74
+    3       18-29      Private               White  Female   3680        7.53
+    4       50-59      Private               White    Male   2565        5.25
+    ..        ...          ...                 ...     ...    ...         ...
+    467     18-29  Without-pay               White  Female      1        0.00
+    468     80-89      Private  Asian-Pac-Islander  Female      1        0.00
+    469      < 18  Federal-gov  Amer-Indian-Eskimo  Female      1        0.00
+    470     70-79    Local-gov               Black  Female      1        0.00
+    471                                                     48842      100.00
 
     [472 rows x 6 columns]
 
+**Testing Whether Two Columns Are Related**
+
+With two columns and ``test=True``, ``contingency_table`` also runs a chi-square
+test of independence. Below, we test whether ``workclass`` is related to ``sex``
+in the census data [1]_, and sort the table so the combinations that depart most
+from independence come first.
+
+.. code-block:: python
+
+    from eda_toolkit import contingency_table
+
+    table, results = contingency_table(
+        df=df,
+        cols=["workclass", "sex"],
+        test=True,
+        sort_by=2,
+    )
+    table
+
+**Output**
+
+.. code-block:: text
+
+    Test of independence: workclass vs sex
+    --------------------------------------
+    963 rows with a missing value were left out (include_missing=True keeps them as a category).
+    Chi-square(8) = 1,069.64, n = 47,879
+    p-value: < 0.001 (1.38e-225): statistically significant at the 0.05 level. An association this strong would be unlikely if the two columns were unrelated.
+    Cramer's V: 0.149 (small association; 0 = none, 1 = perfect)
+    Note: with large samples, even weak associations are statistically significant. Judge importance by Cramer's V and the residuals.
+    Largest departure: workclass = Self-emp-not-inc, sex = Male (3,233 observed vs 2,590.7 expected, more than if unrelated; adjusted residual +22.94)
+
+               workclass     sex  Total  Expected  Adj. Residual  Percentage
+    0   Self-emp-not-inc  Female    629   1271.31         -22.94        1.31
+    1   Self-emp-not-inc    Male   3233   2590.69          22.94        6.75
+    2       Self-emp-inc    Male   1484   1137.03          18.26        3.10
+    3       Self-emp-inc  Female    211    557.97         -18.26        0.44
+    4                  ?  Female    839    604.38          11.88        1.75
+    5                  ?    Male    997   1231.62         -11.88        2.08
+    6            Private  Female  11599  11161.31           9.36       24.23
+    7            Private    Male  22307  22744.69          -9.36       46.59
+    8          Local-gov  Female   1258   1032.32           8.87        2.63
+    9          Local-gov    Male   1878   2103.68          -8.87        3.92
+    10         State-gov  Female    763    652.11           5.41        1.59
+    11         State-gov    Male   1218   1328.89          -5.41        2.54
+    12       Federal-gov    Male    980    960.61           1.11        2.05
+    13       Federal-gov  Female    452    471.39          -1.11        0.94
+    14      Never-worked  Female      3      3.29          -0.20        0.01
+    15      Never-worked    Male      7      6.71           0.20        0.01
+    16       Without-pay  Female      7      6.91           0.04        0.01
+    17       Without-pay    Male     14     14.09          -0.04        0.03
+    18                            47879  47879.00            NaN      100.00
+
+The 963 rows with a missing ``workclass`` are left out of the test. The ``?``
+category is a separate code that the census data itself uses for an unknown work
+class, so it is kept as a category. The association is statistically
+significant, but Cramer's V of 0.149 marks it as small. The residuals show where
+it comes from: men are over-represented among the self-employed, and women in
+private-sector, local government, and state government jobs, and in the ``?``
+category.
 
 \
 
@@ -3252,17 +3329,19 @@ Delete Inactive DataFrames
 **Safely clean up unused pandas DataFrames from a namespace to reduce memory usage**
 
 The ``del_inactive_dataframes`` utility is designed to help manage memory in
-interactive environments such as Jupyter notebooks, scripts, and cloud runtimes.
-It inspects a namespace (for example, ``globals()`` or a custom dictionary),
-identifies pandas DataFrames, and optionally deletes those that are no longer
-needed.
+interactive environments such as Jupyter notebooks, scripts, and cloud runtimes
+(including Google Colab). It inspects a namespace (by default, the notebook or
+script that calls it), identifies pandas DataFrames, and optionally deletes those
+that are no longer needed.
 
 Unlike manual ``del`` calls, this function provides **visibility, safety, and
 auditability**:
 
 - Preview what would be deleted before committing
 - Preserve explicitly named DataFrames
-- Handle Jupyter output-cache variables that can silently retain memory
+- Confirm whether each deleted DataFrame was actually freed, and report what
+  still holds the ones that were not
+- Handle notebook output caches that can silently retain memory
 - Optionally track memory usage before and after cleanup
 - Produce readable summaries using Rich tables when available
 
@@ -3273,12 +3352,18 @@ pipelines, and long-running notebooks.
 
 - **Selective deletion** based on an explicit keep list
 - **Dry-run mode** to preview deletions without modifying state
-- Optional inclusion of IPython cache variables (e.g. ``_14``, ``_27``)
+- **Freed-memory check**: follows the arrays that hold each DataFrame's data, so
+  a Series or view that still shares the data is reported instead of "freed"
+- Optional release of notebook output caches (``Out``, ``_``, ``_14``) and
+  Google Colab's copy of the last displayed DataFrame
 - Optional **garbage collection** after deletion
 - Optional **memory tracking** at the DataFrame and process level
-- Works with ``globals()``, ``locals()``, or any user-managed namespace dictionary
+- **Creation times** for each DataFrame with ``track_dataframes()``
+- Optional **column type suggestions** that estimate memory savings
+- Works with the caller's globals by default, or any user-managed namespace
+  dictionary
 
-.. function:: del_inactive_dataframes(dfs_to_keep, del_dataframes=False, namespace=None, include_ipython_cache=False, dry_run=False, run_gc=True, track_memory=False, memory_mode="dataframes", verbose=True)
+.. function:: del_inactive_dataframes(dfs_to_keep, del_dataframes=False, namespace=None, include_ipython_cache=False, dry_run=False, run_gc=True, track_memory=False, memory_mode="dataframes", suggest_dtypes=False, sort_by="created", guess_created=True, verbose=True)
 
     :param dfs_to_keep: Name or names of DataFrame variables to preserve.
         All other DataFrames may be deleted when ``del_dataframes=True``.
@@ -3289,37 +3374,90 @@ pipelines, and long-running notebooks.
     :type del_dataframes: bool, optional
 
     :param namespace: Namespace dictionary to inspect and optionally modify.
-        If ``None``, the function uses ``globals()`` of the calling scope.
+        If ``None``, the function uses the globals of the code that called it
+        (your notebook or script), so ``namespace=globals()`` is optional. Pass
+        a custom dict when you manage DataFrames in a container.
     :type namespace: dict, optional
 
-    :param include_ipython_cache: Whether to include IPython output-cache
-        variables (e.g. ``_14``) when searching for DataFrames.
+    :param include_ipython_cache: Whether to treat notebook output-cache
+        references to DataFrames (``_``, ``__``, ``___``, ``_<number>``, and the
+        matching ``Out`` entries) as deletable, so the memory they hold can be
+        released. In Google Colab, this also releases the copy Colab keeps of
+        the last displayed DataFrame for its interactive table button. Has no
+        effect in plain Python. If ``False``, a DataFrame kept alive only by
+        these caches is reported as still referenced.
     :type include_ipython_cache: bool, optional
 
-    :param dry_run: If ``True``, show planned deletions without deleting anything.
+    :param dry_run: If ``True``, show planned deletions without deleting
+        anything. Works with or without ``del_dataframes=True``.
     :type dry_run: bool, optional
 
     :param run_gc: Whether to call ``gc.collect()`` after deletions occur.
     :type run_gc: bool, optional
 
-    :param track_memory: Whether to record memory usage before and after cleanup.
+    :param track_memory: Whether to report each DataFrame's size and memory
+        before and after cleanup. Each object is counted once, even if several
+        names refer to it.
     :type track_memory: bool, optional
 
     :param memory_mode: Controls which memory metrics are reported:
+
         - ``"dataframes"`` reports total pandas DataFrame memory
-        - ``"all"`` also reports process RSS (requires ``psutil``)
+        - ``"all"`` also reports process RSS and the system's available RAM
+          (requires ``psutil``)
     :type memory_mode: str, optional
+
+    :param suggest_dtypes: If ``True``, estimate the memory saved by cheaper
+        column types in the DataFrames that remain. Nothing is converted.
+        Text columns with at most 50% unique values are suggested as
+        ``category``, integers as the smallest signed integer type that holds
+        their range, whole-number floats with no missing values as integers,
+        and other ``float64`` columns as ``float32`` (marked lossy).
+    :type suggest_dtypes: bool, optional
+
+    :param sort_by: Order of the active DataFrames table: ``"created"`` (oldest
+        first), ``"size"`` (largest first, needs ``track_memory=True``), or
+        ``"name"``. The returned ``"active"`` list is always alphabetical.
+    :type sort_by: str, optional
+
+    :param guess_created: For DataFrames that ``track_dataframes()`` did not
+        record, guess the creation cell from the notebook's input history (the
+        most recent cell that assigns the name). Guesses are shown as
+        ``cell N (guess)``. Set to ``False`` to show ``unknown`` instead.
+    :type guess_created: bool, optional
 
     :param verbose: Whether to print formatted output. If ``False``, the function
         returns results silently.
     :type verbose: bool, optional
 
-    :returns: Summary dictionary describing detected, deleted, and remaining
-        DataFrames, along with optional memory metrics.
+    :returns: Summary dictionary with the keys ``"active"``, ``"to_delete"``,
+        ``"deleted"``, ``"freed"`` (deleted names whose DataFrame was released),
+        ``"still_referenced"`` (deleted name to what still holds it),
+        ``"remaining"``, ``"sizes_mb"``, ``"created"``, ``"dtype_savings"``,
+        ``"dtype_suggestions"`` (lossless suggestions only, as
+        ``{dataframe: {column: dtype}}``), ``"colab_released"``,
+        ``"used_rich"``, and ``"memory"``.
     :rtype: dict
 
     :raises ValueError:
         - If ``memory_mode`` is not one of ``"dataframes"`` or ``"all"``.
+        - If ``sort_by`` is not one of ``"created"``, ``"size"``, or ``"name"``.
+
+.. function:: track_dataframes(enable=True)
+
+    Record when each DataFrame is created in a notebook session (Jupyter,
+    JupyterLab, VS Code, or Google Colab). Call it once near the top of a
+    notebook. After every cell, each new DataFrame is stamped with the time and
+    the cell number that created it, and ``del_inactive_dataframes`` shows them
+    in its ``Created`` column. DataFrames that already exist when tracking starts
+    are not stamped.
+
+    :param enable: ``True`` to start tracking, ``False`` to stop.
+    :type enable: bool, optional
+
+    :returns: ``True`` if tracking is active. In a plain Python script, tracking
+        is not available; the function warns and returns ``False``.
+    :rtype: bool
 
 .. admonition:: Notes
 
@@ -3328,18 +3466,23 @@ pipelines, and long-running notebooks.
     - Modifying ``locals()`` inside a function is not guaranteed to free memory.
       For reliable cleanup inside functions, store DataFrames in a dict and
       pass that dict as ``namespace``.
-    - Process RSS memory may not decrease immediately even after garbage collection.
+    - "Freed" means Python released the memory and can reuse it right away.
+      Process RSS and available RAM may not change until later, because the
+      operating system does not always reclaim freed memory immediately.
+    - Creation cells guessed from the input history can be wrong when a
+      DataFrame was created inside a function or loop, or under another name.
+      Use ``track_dataframes()`` for exact times.
+    - Smaller integer types store the same values, but arithmetic whose result
+      exceeds the type's range overflows silently (``int8`` holds up to 127).
 
 .. rubric:: Implementation Examples
     :class: rubric-large
 
 The following examples demonstrate common and advanced usage patterns for
-``del_inactive_dataframes``. Each example recreates its own DataFrames so behavior
-is isolated and easy to follow.
-
-Because ``del_inactive_dataframes`` inspects a namespace dictionary, these examples
-explicitly pass ``namespace=globals()`` so the function can see variables defined
-in this script or notebook.
+``del_inactive_dataframes``. Each example was run in a fresh notebook session
+and recreates its own DataFrames, so behavior is isolated and easy to follow.
+None of them pass ``namespace``: by default, the function inspects the notebook
+that calls it.
 
 
 Example 1: List Active DataFrames (No Deletion)
@@ -3349,49 +3492,53 @@ Inspect which DataFrames are currently active without deleting anything.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
+    df = pd.DataFrame({"a": range(1_000)})
     df_main = pd.DataFrame({"a": range(10)})
     df_tmp = pd.DataFrame({"b": range(100)})
 
+    # Cell 3
     del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+        dfs_to_keep=["df"],
         del_dataframes=False,
-        namespace=globals(),
     )
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
-        DataFrames    
-    ┏━━━━━━━━━━━━━━━━┓
-    ┃ DataFrame Name ┃
-    ┡━━━━━━━━━━━━━━━━┩
-    │ _              │
-    │ __             │
-    │ ___            │
-    │ df             │
-    │ df_copy        │
-    │ df_main        │
-    │ df_tmp         │
-    │ sampled_df     │
-    └────────────────┘
-    {'active': ['_',
-    '__',
-    '___',
-    'df',
-    'df_copy',
-    'df_main',
-    'df_tmp',
-    'sampled_df'],
-    'to_delete': [],
-    'deleted': [],
-    'remaining': [],
-    'used_rich': True,
-    'memory': None}
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    │ df_main        │ cell 2 (guess) │
+    │ df_tmp         │ cell 2 (guess) │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+
+    {'active': ['df', 'df_main', 'df_tmp'],
+     'to_delete': [],
+     'deleted': [],
+     'freed': [],
+     'still_referenced': {},
+     'remaining': [],
+     'sizes_mb': {},
+     'created': {'df': {'created': None, 'cell': 2, 'source': 'history'},
+      'df_main': {'created': None, 'cell': 2, 'source': 'history'},
+      'df_tmp': {'created': None, 'cell': 2, 'source': 'history'}},
+     'dtype_savings': [],
+     'dtype_suggestions': {},
+     'colab_released': {'entries': 0, 'freed': None, 'mb': None},
+     'used_rich': True,
+     'memory': None}
 
 
 Example 2: Delete Everything Except a Single DataFrame
@@ -3401,120 +3548,63 @@ Remove all DataFrames except the one explicitly listed.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
+    df = pd.DataFrame({"a": range(1_000)})
     df_main = pd.DataFrame({"a": range(10)})
     df_tmp = pd.DataFrame({"b": range(100)})
 
-    del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
         del_dataframes=True,
-        namespace=globals(),
     )
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
-        DataFrames    
-    ┏━━━━━━━━━━━━━━━━┓
-    ┃ DataFrame Name ┃
-    ┡━━━━━━━━━━━━━━━━┩
-    │ X              │
-    │ X_fixed        │
-    │ X_global       │
-    │ data           │
-    │ df             │
-    │ df_impute      │
-    │ df_main        │
-    │ df_strip       │
-    │ df_table1_cat  │
-    │ df_tmp         │
-    │ filtered_df    │
-    │ y              │
-    └────────────────┘
-    ──────────────────────────────────────── Planned Deletions ────────────────────────────────────────
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    │ df_main        │ cell 2 (guess) │
+    │ df_tmp         │ cell 2 (guess) │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
     DataFrames Marked 
-    for Deletion   
+       for Deletion   
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
-    │ X              │
-    │ X_fixed        │
-    │ X_global       │
-    │ data           │
-    │ df_impute      │
     │ df_main        │
-    │ df_strip       │
-    │ df_table1_cat  │
     │ df_tmp         │
-    │ filtered_df    │
-    │ y              │
     └────────────────┘
     ──────────────────────────────────────── Deleted DataFrames ────────────────────────────────────────
     Deleted DataFrames
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
-    │ X              │
-    │ X_fixed        │
-    │ X_global       │
-    │ data           │
-    │ df_impute      │
     │ df_main        │
-    │ df_strip       │
-    │ df_table1_cat  │
     │ df_tmp         │
-    │ filtered_df    │
-    │ y              │
     └────────────────┘
     ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
-    Remaining Active 
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
     │ df             │
     └────────────────┘
-    {'active': ['X',
-    'X_fixed',
-    'X_global',
-    'data',
-    'df',
-    'df_impute',
-    'df_main',
-    'df_strip',
-    'df_table1_cat',
-    'df_tmp',
-    'filtered_df',
-    'y'],
-    'to_delete': ['X',
-    'X_fixed',
-    'X_global',
-    'data',
-    'df_impute',
-    'df_main',
-    'df_strip',
-    'df_table1_cat',
-    'df_tmp',
-    'filtered_df',
-    'y'],
-    'deleted': ['X',
-    'X_fixed',
-    'X_global',
-    'data',
-    'df_impute',
-    'df_main',
-    'df_strip',
-    'df_table1_cat',
-    'df_tmp',
-    'filtered_df',
-    'y'],
-    'remaining': ['df'],
-    'used_rich': True,
-    'memory': None}
+
 
 Example 3: Dry Run (Preview Deletions)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -3523,131 +3613,184 @@ Preview which DataFrames *would* be deleted without actually removing them.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
+    df = pd.DataFrame({"a": range(1_000)})
     df_main = pd.DataFrame({"a": range(10)})
     df_tmp = pd.DataFrame({"b": range(100)})
 
-    del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
         del_dataframes=True,
         dry_run=True,
-        namespace=globals(),
     )
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
-        DataFrames    
-    ┏━━━━━━━━━━━━━━━━┓
-    ┃ DataFrame Name ┃
-    ┡━━━━━━━━━━━━━━━━┩
-    │ __             │
-    │ ___            │
-    │ df             │
-    │ df_copy        │
-    │ df_main        │
-    │ df_tmp         │
-    │ sampled_df     │
-    └────────────────┘
-    ──────────────────────────────────────── Planned Deletions ────────────────────────────────────────
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    │ df_main        │ cell 2 (guess) │
+    │ df_tmp         │ cell 2 (guess) │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
     DataFrames Marked 
-    for Deletion   
+       for Deletion   
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
-    │ __             │
-    │ ___            │
-    │ df_copy        │
     │ df_main        │
     │ df_tmp         │
-    │ sampled_df     │
     └────────────────┘
     Dry run enabled. No DataFrames were deleted.
     ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
-    Remaining Active 
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
-    │ __             │
-    │ ___            │
     │ df             │
-    │ df_copy        │
     │ df_main        │
     │ df_tmp         │
-    │ sampled_df     │
     └────────────────┘
-    {'active': ['__', '___', 'df', 'df_copy', 'df_main', 'df_tmp', 'sampled_df'],
-    'to_delete': ['__', '___', 'df_copy', 'df_main', 'df_tmp', 'sampled_df'],
-    'deleted': [],
-    'remaining': ['__',
-    '___',
-    'df',
-    'df_copy',
-    'df_main',
-    'df_tmp',
-    'sampled_df'],
-    'used_rich': True,
-    'memory': None}
 
 This mode is recommended before running destructive cleanup steps.
 
 
-Example 4: Include IPython Output Cache Variables
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example 4: Release DataFrames Held by the Notebook's Output Cache
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In Jupyter notebooks, output cache variables such as ``_14`` may reference large
-DataFrames. These are ignored by default but can be included explicitly.
+When a cell displays a DataFrame, the notebook keeps a reference to it in its
+output cache (``Out``, ``_``, ``_3``). Deleting the variable alone then frees
+nothing. By default, the function reports this instead of claiming success.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
-    df_main = pd.DataFrame({"a": range(10)})
-    df_tmp = pd.DataFrame({"b": range(100)})
+    df = pd.DataFrame({"a": range(1_000)})
+    df_tmp = pd.DataFrame({"b": range(1_000_000)})
 
-    _ = df_tmp  # simulates an IPython output cache reference
+    # Cell 3
+    df_tmp  # displaying it stores it in the output cache (Out[3])
 
-    del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+    # Cell 4
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
         del_dataframes=True,
-        include_ipython_cache=True,
-        namespace=globals(),
     )
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    │ df_tmp         │ cell 2 (guess) │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
+    DataFrames Marked 
+       for Deletion   
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df_tmp         │
+    └────────────────┘
+    ──────────────────────────────────────── Deleted DataFrames ────────────────────────────────────────
+    Deleted DataFrames
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df_tmp         │
+    └────────────────┘
+                                        Deleted But Still in Memory                                     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Still referenced by                                                             ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+    │ df_tmp         │ variable '_'; variable '_3'; IPython output cache Out[3]; IPython display hook  │
+    │                │ (_); IPython previous cell result                                               │
+    └────────────────┴─────────────────────────────────────────────────────────────────────────────────┘
+    Rerun with include_ipython_cache=True to release DataFrames held by the notebook's display caches.
+    ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
-    │ _              │
-    │ _10            │
-    │ _19            │
-    │ _8             │
     │ df             │
-    │ df_main        │
-    │ df_tmp         │
     └────────────────┘
-    ──────────────────────────────────────── Planned Deletions ────────────────────────────────────────
+
+With ``include_ipython_cache=True``, the cache entries are deleted as well and
+the memory is released. In Google Colab, this also releases Colab's copy of the
+last displayed DataFrame.
+
+.. code-block:: python
+
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
+    from eda_toolkit import del_inactive_dataframes
+
+    df = pd.DataFrame({"a": range(1_000)})
+    df_tmp = pd.DataFrame({"b": range(1_000_000)})
+
+    # Cell 3
+    df_tmp  # displaying it stores it in the output cache (Out[3])
+
+    # Cell 4
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
+        del_dataframes=True,
+        include_ipython_cache=True,
+    )
+
+**Output**
+
+.. code-block:: text
+
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    │ df_tmp         │ cell 2 (guess) │
+    │ _              │ unknown        │
+    │ _3             │ unknown        │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
     DataFrames Marked 
-    for Deletion   
+       for Deletion   
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
     │ _              │
-    │ _10            │
-    │ _19            │
-    │ _8             │
-    │ df_main        │
+    │ _3             │
     │ df_tmp         │
     └────────────────┘
     ──────────────────────────────────────── Deleted DataFrames ────────────────────────────────────────
@@ -3656,64 +3799,62 @@ DataFrames. These are ignored by default but can be included explicitly.
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
     │ _              │
-    │ _10            │
-    │ _19            │
-    │ _8             │
-    │ df_main        │
+    │ _3             │
     │ df_tmp         │
     └────────────────┘
     ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
-    Remaining Active 
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
     │ df             │
     └────────────────┘
-    {'active': ['_', '_10', '_19', '_8', 'df', 'df_main', 'df_tmp'],
-    'to_delete': ['_', '_10', '_19', '_8', 'df_main', 'df_tmp'],
-    'deleted': ['_', '_10', '_19', '_8', 'df_main', 'df_tmp'],
-    'remaining': ['df'],
-    'used_rich': True,
-    'memory': None}
+
 
 Example 5: Track DataFrame Memory Usage
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Report total DataFrame memory usage before and after cleanup.
+Report each DataFrame's size and the total DataFrame memory before and after
+cleanup.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
-    df_main = pd.DataFrame({"a": range(10)})
-    df_tmp = pd.DataFrame({"b": range(100)})
+    df = pd.DataFrame({"a": range(1_000)})
+    df_main = pd.DataFrame({"a": range(1_000_000)})
+    df_tmp = pd.DataFrame({"b": np.random.rand(2_000_000)})
 
-    del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
         del_dataframes=True,
         track_memory=True,
-        namespace=globals(),
     )
-
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
-        DataFrames    
-    ┏━━━━━━━━━━━━━━━━┓
-    ┃ DataFrame Name ┃
-    ┡━━━━━━━━━━━━━━━━┩
-    │ df             │
-    │ df_main        │
-    │ df_tmp         │
-    └────────────────┘
-    ──────────────────────────────────────── Planned Deletions ────────────────────────────────────────
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+               Current Active DataFrames           
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Size (MB) ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │       0.0 │ cell 2 (guess) │
+    │ df_main        │       7.6 │ cell 2 (guess) │
+    │ df_tmp         │      15.3 │ cell 2 (guess) │
+    └────────────────┴───────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
     DataFrames Marked 
-    for Deletion   
+       for Deletion   
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
@@ -3729,7 +3870,7 @@ Report total DataFrame memory usage before and after cleanup.
     │ df_tmp         │
     └────────────────┘
     ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
-    Remaining Active 
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
@@ -3737,60 +3878,61 @@ Report total DataFrame memory usage before and after cleanup.
     │ df             │
     └────────────────┘
     ────────────────────────────────────────────── Memory ──────────────────────────────────────────────
-                Memory Usage (MB)              
-    ┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
-    ┃ Metric           ┃ Before ┃ After ┃ Delta ┃
-    ┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
-    │ DataFrames total │   30.2 │  30.2 │  -0.0 │
-    └──────────────────┴────────┴───────┴───────┘
-    {'active': ['df', 'df_main', 'df_tmp'],
-    'to_delete': ['df_main', 'df_tmp'],
-    'deleted': ['df_main', 'df_tmp'],
-    'remaining': ['df'],
-    'used_rich': True,
-    'memory': {'dataframes_mb': {'before': 30.237445831298828,
-    'after': 30.23635482788086,
-    'delta': -0.00109100341796875},
-    'mode': 'dataframes'}}
+                     Memory Usage (MB)                  
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+    ┃ Metric                  ┃ Before ┃ After ┃ Delta ┃
+    ┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+    │ DataFrames in namespace │   22.9 │   0.0 │ -22.9 │
+    └─────────────────────────┴────────┴───────┴───────┘
+    Freed by Python (confirmed): 22.9 MB. Python can reuse this memory right away; the operating system may not show it in Process RSS or Available RAM until later.
 
-    This mode uses ``pandas.DataFrame.memory_usage(deep=True)`` for reporting.
+Sizes use ``pandas.DataFrame.memory_usage(deep=True)``.
 
 
-Example 6: Track DataFrame Memory and Process RSS
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example 6: Track DataFrame Memory, Process RSS, and Available RAM
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Enable power-user memory tracking, including process-level RSS when available.
+Also report process-level RSS and the system's available RAM, the headroom left
+before a session runs out of memory.
 
 .. code-block:: python
 
-    df_main = pd.DataFrame({"a": range(10)})
-    df_tmp = pd.DataFrame({"b": range(100)})
+    # Cell 1
+    import numpy as np
+    import pandas as pd
 
-    del_inactive_dataframes(
-        dfs_to_keep = ["df"],
+    # Cell 2
+    from eda_toolkit import del_inactive_dataframes
+
+    df = pd.DataFrame({"a": range(1_000)})
+    df_main = pd.DataFrame({"a": range(1_000_000)})
+    df_tmp = pd.DataFrame({"b": np.random.rand(2_000_000)})
+
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
         del_dataframes=True,
         track_memory=True,
         memory_mode="all",
-        namespace=globals(),
     )
 
 **Output**
 
 .. code-block:: text
 
-    ──────────────────────────────────────── Active DataFrames ────────────────────────────────────────
-    Current Active  
-        DataFrames    
-    ┏━━━━━━━━━━━━━━━━┓
-    ┃ DataFrame Name ┃
-    ┡━━━━━━━━━━━━━━━━┩
-    │ df             │
-    │ df_main        │
-    │ df_tmp         │
-    └────────────────┘
-    ──────────────────────────────────────── Planned Deletions ────────────────────────────────────────
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+               Current Active DataFrames           
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Size (MB) ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │       0.0 │ cell 2 (guess) │
+    │ df_main        │       7.6 │ cell 2 (guess) │
+    │ df_tmp         │      15.3 │ cell 2 (guess) │
+    └────────────────┴───────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
     DataFrames Marked 
-    for Deletion   
+       for Deletion   
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
     ┡━━━━━━━━━━━━━━━━┩
@@ -3806,7 +3948,7 @@ Enable power-user memory tracking, including process-level RSS when available.
     │ df_tmp         │
     └────────────────┘
     ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
-    Remaining Active 
+     Remaining Active 
         DataFrames    
     ┏━━━━━━━━━━━━━━━━┓
     ┃ DataFrame Name ┃
@@ -3814,26 +3956,18 @@ Enable power-user memory tracking, including process-level RSS when available.
     │ df             │
     └────────────────┘
     ────────────────────────────────────────────── Memory ──────────────────────────────────────────────
-                Memory Usage (MB)              
-    ┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
-    ┃ Metric           ┃ Before ┃ After ┃ Delta ┃
-    ┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
-    │ Process RSS      │  403.6 │ 403.6 │  +0.0 │
-    │ DataFrames total │   30.2 │  30.2 │  -0.0 │
-    └──────────────────┴────────┴───────┴───────┘
-    {'active': ['df', 'df_main', 'df_tmp'],
-    'to_delete': ['df_main', 'df_tmp'],
-    'deleted': ['df_main', 'df_tmp'],
-    'remaining': ['df'],
-    'used_rich': True,
-    'memory': {'dataframes_mb': {'before': 30.237445831298828,
-    'after': 30.23635482788086,
-    'delta': -0.00109100341796875},
-    'mode': 'all',
-    'process_mb': {'before': 403.5546875, 'after': 403.5546875, 'delta': 0.0}}}
+                       Memory Usage (MB)                   
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━┓
+    ┃ Metric                  ┃  Before ┃   After ┃ Delta ┃
+    ┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━┩
+    │ Process RSS             │   220.7 │   220.9 │  +0.2 │
+    │ Available RAM           │ 7,435.0 │ 7,435.0 │  +0.0 │
+    │ DataFrames in namespace │    22.9 │     0.0 │ -22.9 │
+    └─────────────────────────┴─────────┴─────────┴───────┘
+    Freed by Python (confirmed): 22.9 MB. Python can reuse this memory right away; the operating system may not show it in Process RSS or Available RAM until later.
 
-Process RSS reporting requires ``psutil`` and may not immediately decrease
-after garbage collection.
+Process RSS and available RAM require ``psutil``, and may not change right away
+even after the memory is freed.
 
 
 Example 7: Programmatic Usage (No Console Output)
@@ -3843,46 +3977,280 @@ Suppress console output and consume the returned summary dictionary directly.
 
 .. code-block:: python
 
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
     from eda_toolkit import del_inactive_dataframes
 
     df_main = pd.DataFrame({"a": range(10)})
     df_tmp = pd.DataFrame({"b": range(100)})
 
+    # Cell 3
     summary = del_inactive_dataframes(
         ["df_main"],
         del_dataframes=True,
-        verbose=False,
         track_memory=True,
-        namespace=globals(),
+        verbose=False,
     )
 
     print(summary)
-
 
 **Output**
 
 .. code-block:: text
 
-    Returned summary dict:
-    {'active': ['df_main', 'df_tmp'], 'to_delete': ['df_tmp'], 'deleted': ['df_tmp'], 
-    'remaining': ['df_main'], 'used_rich': False, 'memory': {'dataframes_mb': 
-    {'before': 0.00109100341796875, 'after': 0.000202178955078125, 
-    'delta': -0.000888824462890625}, 'mode': 'dataframes'}}
+    {'active': ['df_main', 'df_tmp'], 'to_delete': ['df_tmp'], 'deleted': ['df_tmp'], 'freed': ['df_tmp'], 'still_referenced': {}, 'remaining': ['df_main'], 'sizes_mb': {'df_main': 0.000202178955078125, 'df_tmp': 0.000888824462890625}, 'created': {'df_main': {'created': None, 'cell': 2, 'source': 'history'}, 'df_tmp': {'created': None, 'cell': 2, 'source': 'history'}}, 'dtype_savings': [], 'dtype_suggestions': {}, 'colab_released': {'entries': 0, 'freed': None, 'mb': None}, 'used_rich': True, 'memory': {'dataframes_mb': {'before': 0.00109100341796875, 'after': 0.000202178955078125, 'delta': -0.000888824462890625}, 'freed_mb': 0.000888824462890625, 'mode': 'dataframes'}}
 
 This pattern is useful in pipelines, automated scripts, and testing workflows.
+
+
+Example 8: A Deleted DataFrame That Is Still in Memory
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A Series taken from a DataFrame can share its data. Deleting the DataFrame then
+leaves the data in memory, and the function reports which variable is holding it.
+
+.. code-block:: python
+
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
+    from eda_toolkit import del_inactive_dataframes
+
+    df = pd.DataFrame({"a": range(1_000)})
+    df_big = pd.DataFrame({"x": np.random.rand(2_000_000)})
+    x_col = df_big["x"]  # a Series that shares df_big's data
+
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
+        del_dataframes=True,
+        track_memory=True,
+    )
+
+**Output**
+
+.. code-block:: text
+
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+               Current Active DataFrames           
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Size (MB) ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │       0.0 │ cell 2 (guess) │
+    │ df_big         │      15.3 │ cell 2 (guess) │
+    └────────────────┴───────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
+    DataFrames Marked 
+       for Deletion   
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df_big         │
+    └────────────────┘
+    ──────────────────────────────────────── Deleted DataFrames ────────────────────────────────────────
+    Deleted DataFrames
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df_big         │
+    └────────────────┘
+                  Deleted But Still in Memory              
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Still referenced by                ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+    │ df_big         │ variable 'x_col' (shares its data) │
+    └────────────────┴────────────────────────────────────┘
+    ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
+     Remaining Active 
+        DataFrames    
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df             │
+    └────────────────┘
+    ────────────────────────────────────────────── Memory ──────────────────────────────────────────────
+                     Memory Usage (MB)                  
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+    ┃ Metric                  ┃ Before ┃ After ┃ Delta ┃
+    ┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+    │ DataFrames in namespace │   15.3 │   0.0 │ -15.3 │
+    └─────────────────────────┴────────┴───────┴───────┘
+    Freed by Python (confirmed): 0.0 MB. Python can reuse this memory right away; the operating system may not show it in Process RSS or Available RAM until later.
+
+Deleting ``x_col`` as well (``del x_col``) releases the data.
+
+
+Example 9: See When Each DataFrame Was Created
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Call ``track_dataframes()`` near the top of a notebook. Each DataFrame created
+afterwards is stamped with its creation time and cell, and the active table lists
+the oldest first, which makes intermediate DataFrames that have served their
+purpose easy to spot. A DataFrame that existed before tracking started falls back
+to a guess from the input history.
+
+.. code-block:: python
+
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
+    from eda_toolkit import del_inactive_dataframes, track_dataframes
+
+    df = pd.DataFrame({"a": range(1_000)})  # created before tracking starts
+
+    # Cell 3
+    track_dataframes()
+
+    # Cell 4
+    df_raw = pd.DataFrame({"x": np.random.rand(500_000)})
+
+    # Cell 5
+    df_clean = df_raw.dropna()
+
+    # Cell 6
+    df_model = df_clean.sample(1_000, random_state=0)
+
+    # Cell 7
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df", "df_model"],
+        dry_run=True,
+        track_memory=True,
+        sort_by="created",
+    )
+
+**Output**
+
+.. code-block:: text
+
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+                      Current Active DataFrames                  
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Size (MB) ┃ Created                      ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+    │ df             │       0.0 │ cell 2 (guess)               │
+    │ df_raw         │       3.8 │ 2026-12-19 10:18:25 (cell 4) │
+    │ df_clean       │       3.8 │ 2026-12-19 10:18:25 (cell 5) │
+    │ df_model       │       0.0 │ 2026-12-19 10:18:25 (cell 6) │
+    └────────────────┴───────────┴──────────────────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ──────────────────────────────────────── Planned Deletions ─────────────────────────────────────────
+    DataFrames Marked 
+       for Deletion   
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df_clean       │
+    │ df_raw         │
+    └────────────────┘
+    Dry run enabled. No DataFrames were deleted.
+    ─────────────────────────────────────── Remaining DataFrames ───────────────────────────────────────
+     Remaining Active 
+        DataFrames    
+    ┏━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃
+    ┡━━━━━━━━━━━━━━━━┩
+    │ df             │
+    │ df_clean       │
+    │ df_model       │
+    │ df_raw         │
+    └────────────────┘
+    ────────────────────────────────────────────── Memory ──────────────────────────────────────────────
+                     Memory Usage (MB)                  
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+    ┃ Metric                  ┃ Before ┃ After ┃ Delta ┃
+    ┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+    │ DataFrames in namespace │    7.7 │   7.7 │  +0.0 │
+    └─────────────────────────┴────────┴───────┴───────┘
+
+
+Example 10: Estimate Savings from Cheaper Column Types
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Estimate how much memory the DataFrames you keep would save with cheaper column
+types. Nothing is converted; the lossless suggestions are returned so you can
+apply them one column at a time.
+
+.. code-block:: python
+
+    # Cell 1
+    import numpy as np
+    import pandas as pd
+
+    # Cell 2
+    from eda_toolkit import del_inactive_dataframes
+
+    n = 100_000
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame(
+        {
+            "state": rng.choice(["CA", "NY", "TX", "FL"], n),
+            "age": rng.integers(18, 90, n),
+            "visits": rng.integers(0, 20, n).astype(float),
+            "score": rng.normal(50, 10, n),
+        }
+    )
+
+    # Cell 3
+    summary = del_inactive_dataframes(
+        dfs_to_keep=["df"],
+        suggest_dtypes=True,
+    )
+
+    # Cell 4
+    summary["dtype_suggestions"]
+
+**Output**
+
+.. code-block:: text
+
+    ──────────────────────────────────────── Active DataFrames ─────────────────────────────────────────
+         Current Active DataFrames     
+    ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+    ┃ DataFrame Name ┃ Created        ┃
+    ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+    │ df             │ cell 2 (guess) │
+    └────────────────┴────────────────┘
+    Cells marked (guess) are the last notebook cell that assigned the name, and can be wrong if the DataFrame was created inside a function or loop or renamed. Call track_dataframes() at the top of the notebook for exact times, or pass guess_created=False to skip guessing.
+    ─────────────────────────────────────────── Column Types ───────────────────────────────────────────
+                                Column Type Savings (estimated)                            
+    ┏━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+    ┃ DataFrame ┃ Column ┃ From    ┃ To              ┃ Now (MB) ┃ After (MB) ┃ Saves (MB) ┃
+    ┡━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+    │ df        │ state  │ str     │ category        │      4.9 │        0.1 │        4.8 │
+    │ df        │ age    │ int64   │ int8            │      0.8 │        0.1 │        0.7 │
+    │ df        │ visits │ float64 │ int8            │      0.8 │        0.1 │        0.7 │
+    │ df        │ score  │ float64 │ float32 (lossy) │      0.8 │        0.4 │        0.4 │
+    └───────────┴────────┴─────────┴─────────────────┴──────────┴────────────┴────────────┘
+    Estimated savings: 6.1 MB without losing information, plus 0.4 MB more with float32 (lossy).
+    Apply one column at a time to limit extra memory, for example: for col, dtype in summary['dtype_suggestions']['df'].items(): df[col] = df[col].astype(dtype)
+    {'df': {'state': 'category', 'age': 'int8', 'visits': 'int8'}}
+
+To apply the lossless suggestions:
+
+.. code-block:: python
+
+    for col, dtype in summary["dtype_suggestions"]["df"].items():
+        df[col] = df[col].astype(dtype)
 
 
 **When to Use This Utility**
 
 - Long-lived Jupyter notebooks with many intermediate DataFrames
-- Cloud notebooks with limited RAM
+- Cloud notebooks with limited RAM, such as Google Colab
 - ETL pipelines with staged intermediate results
 - Teaching environments where reproducibility and clarity matter
 - Any workflow where memory pressure needs to be controlled explicitly
 
 This function is intentionally conservative, explicit, and observable, favoring
 safe cleanup over implicit or destructive behavior.
-
 
 
 .. [1] Kohavi, R. (1996). *Census Income*. UCI Machine Learning Repository. `https://doi.org/10.24432/C5GP7S <https://doi.org/10.24432/C5GP7S>`_.
