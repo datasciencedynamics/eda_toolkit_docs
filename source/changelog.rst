@@ -5,6 +5,77 @@
 Changelog
 ==========
 
+`Version 0.0.33`_
+----------------------
+
+.. _Version 0.0.33: https://lshpaner.github.io/eda_toolkit_docs/v0.0.33/index.html
+
+Tests of independence in contingency tables and reliable DataFrame cleanup
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Summary
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This release adds an optional test of independence to ``contingency_table`` and
+fixes how it labels missing values, sorts numbers, and uses memory. It also
+reworks ``del_inactive_dataframes`` so it finds the caller's DataFrames by
+default, confirms whether deleted DataFrames were actually freed, and can show
+when each DataFrame was created and estimate savings from cheaper column types.
+One default changed; see ``namespace`` below.
+
+``data_manager.py``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``contingency_table``
+
+- Added ``test=True`` for two columns: a chi-square test of independence
+  (Fisher's exact test for a 2x2 table with an expected count below 5), with
+  Cramer's V and a strength label, expected counts, and adjusted standardized
+  residuals. Returns ``(table, results)`` and prints a plain-language summary
+  (``verbose=False`` to silence it).
+- The chi-square test uses scipy's defaults, as ``generate_table1`` does: Yates'
+  continuity correction on a 2x2 table. Cramer's V uses the uncorrected statistic.
+- With ``test=True``, rows with a missing value in either column are left out,
+  as in ``generate_table1``. Added ``include_missing=True`` to test them as their
+  own category.
+- Added ``sort_by=2`` to sort by absolute adjusted residual.
+- Missing values are labeled ``"Missing"`` (``missing_label=``) instead of the
+  string ``"nan"``.
+- Numeric columns sort in numeric order (1, 2, ..., 10) instead of as text.
+- Only the requested columns are read; the whole DataFrame is no longer copied
+  and converted to strings.
+
+``del_inactive_dataframes``
+
+- **Changed default:** with ``namespace=None``, the function now inspects the
+  globals of the code that called it. Previously it inspected eda_toolkit's own
+  module and found no DataFrames, so ``del_dataframes=True`` now deletes without
+  passing ``namespace=globals()``.
+- After deleting, it checks whether each DataFrame and the arrays holding its
+  data were freed. A DataFrame still held by a variable, a view, or a cache is
+  reported under ``"still_referenced"`` with what holds it.
+- ``include_ipython_cache=True`` also clears ``Out``, IPython's hidden cache
+  names, the display hook, and the previous cell's result, and in Google Colab
+  releases Colab's copy of the last displayed DataFrame.
+- Added ``track_dataframes()``, which records the time and cell that created
+  each DataFrame in a notebook. The active table gains a ``Created`` column;
+  cells guessed from the input history are marked ``(guess)``, and
+  ``guess_created=False`` turns guessing off.
+- Added ``suggest_dtypes=True`` to estimate savings from cheaper column types
+  without converting anything.
+- Added ``sort_by`` (``"created"``, ``"size"``, ``"name"``) for the active
+  table. ``memory_mode="all"`` also reports available RAM. ``dry_run=True`` works
+  without ``del_dataframes=True``.
+
+Documentation and tests
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Updated the ``contingency_table`` and ``del_inactive_dataframes`` reference
+  and examples, and documented ``track_dataframes()``.
+- Added unit tests for the test of independence, missing-value handling,
+  sorting, freed-memory checks, cache release, creation tracking, and column
+  type estimates.
+
 `Version 0.0.32`_
 ----------------------
 
